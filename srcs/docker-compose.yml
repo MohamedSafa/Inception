@@ -13,12 +13,48 @@ services:
     networks:
       - inception
     restart: unless-stopped
+  wordpress:
+    container_name: wordpress
+    pull_policy: build
+    build: requirements/wordpress
+    image: wordpress:inception
+    env_file: .env
+    secrets:
+      - db_password
+      - wp_admin_password
+      - wp_user_password
+    volumes:
+      - wordpress:/var/www/html
+    networks:
+      - inception
+    restart: unless-stopped
+    depends_on:
+      - mariadb
+  nginx:
+    container_name: nginx
+    pull_policy: build
+    build: requirements/nginx
+    image: nginx:inception
+    ports:
+      - "443:7000"
+    volumes:
+      - wordpress:/var/www/html
+    networks:
+      - inception
+    restart: unless-stopped
+    depends_on:
+      - wordpress
+    
 
 secrets:
   db_password:
     file: ../secrets/db_password.txt
   db_root_password:
     file: ../secrets/db_root_password.txt
+  wp_admin_password:
+    file: ../secrets/wp_admin_password.txt
+  wp_user_password:
+    file: ../secrets/wp_user_password.txt
 
 volumes:
   mariadb:
@@ -27,6 +63,12 @@ volumes:
       type: none
       o: bind
       device: /home/msafa/data/mariadb
+  wordpress:
+    driver: local
+    driver_opts:
+      type: none
+      o: bind
+      device: /home/msafa/data/wordpress
 
 networks:
   inception:

@@ -5,9 +5,18 @@ all: up
 
 up:
 	mkdir -p $(DATA)/mariadb $(DATA)/wordpress
-	$(COMPOSE) up -d
+	$(COMPOSE) up -d --build
 
 down:
 	$(COMPOSE) down
 
-.PHONY: all up down
+clean:
+	$(COMPOSE) down --rmi all
+
+fclean:
+	$(COMPOSE) down --rmi all -v
+	docker run --rm -v /home/msafa:/home alpine:3.23 rm -rf /home/data
+
+re: fclean all
+
+.PHONY: all up down clean fclean re
