@@ -155,3 +155,53 @@ I used Claude (Anthropic) as a coach during the whole project:
   rules (base image, no `latest`, no passwords in files, PID 1, port 443 only, volumes).
 - **Knowledge tests:** quizzes on my own code and evaluator-style deep questions, to
   prepare me for the defense.
+
+## Evaluation commands
+
+```sh
+docker run --rm -it alpine:3.23 sh
+docker run -it --name test alpine:3.23 sh   # touch /hello.txt, exit
+docker start -ai test                       # ls /hello.txt -> exists
+docker rm test
+```
+This starts a temporary container. `--rm` deletes it when you exit, so every file you create inside it is lost.
+
+```sh
+docker network ls
+```
+List the networks: inception uses the bridge driver.
+
+```sh
+docker exec -it mariadb mariadb -u root -p
+SELECT user, host FROM mysql.user;
+SELECT user_login FROM wordpress.wp_users;
+```
+Log in to MariaDB, then show the MariaDB users and the WordPress users.
+
+**Change the nginx port on the VM (example: 443 -> 8443)**
+1. In `srcs/docker-compose.yml`, change the left side: `"8443:7000"`.
+2. Run `make up`.
+3. Tell WordPress its new address:
+
+   ```sh
+   docker exec wordpress wp option update home "https://msafa.42.fr:8443" --path=/var/www/html --allow-root
+   docker exec wordpress wp option update siteurl "https://msafa.42.fr:8443" --path=/var/www/html --allow-root
+   ```
+
+4. Test: `curl -kI https://msafa.42.fr:8443` and `docker port nginx`.
+
+**Change the nginx port inside the container (example: 7000 -> 7001)**
+1. In `srcs/requirements/nginx/conf/nginx.conf`: `listen 7001 ssl;`
+2. In `srcs/docker-compose.yml`, change the right side: `"443:7001"`.
+3. Run `make up` (it rebuilds the image).
+4. Test: `curl -kI https://msafa.42.fr` and `docker port nginx`.
+
+**Delete everything (containers, images, volumes, networks)**
+
+```sh
+docker stop $(docker ps -qa)
+docker rm $(docker ps -qa)
+docker rmi -f $(docker images -qa)
+docker volume rm $(docker volume ls -q)
+docker network rm $(docker network ls -q) 2>/dev/null
+```

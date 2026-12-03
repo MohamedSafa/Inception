@@ -49,6 +49,4 @@ wp user get "$WP_USER" --allow-root > /dev/null 2>&1 || wp user create --allow-r
 
 chown -R nobody:nobody /var/www/html
 
-# wp config set DB_HOST mariadn:3306 --allow-root
-
 exec php-fpm84 -F
